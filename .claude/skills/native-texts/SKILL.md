@@ -58,7 +58,9 @@ This skill is app-machinery's: its monthly refresh copies it into every app. Cha
 
 `feat` and `fix` commits become the stores' "What's new" in every language. Write their description for the people
 who use the app: what they now get or what works again, in their words, never the code's ("feat(home): count
-backwards too", not "feat: add decrement to counter view model"). The `commit-messages` skill has the format.
+backwards too", not "feat: add decrement to counter view model"). Like every store text, they name no app the store
+listing doesn't, such as an unofficial client of a service the app plays from: a published "What's new" stays until the
+next release. The `commit-messages` skill has the format.
 
 ## Reworking a language, or many
 
