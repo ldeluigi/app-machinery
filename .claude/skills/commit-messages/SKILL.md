@@ -68,6 +68,12 @@ In an app, the description of each `feat`, `fix`, `perf` and `revert` becomes a 
 translated into the app's languages, its first letter capitalized and its scope dropped. Write it for players, about
 what they notice: `fix(game): the timer keeps running when the phone locks`, not `fix: null check in TimerViewModel`.
 
+It is store text, published as soon as the release is out, and a store's published "What's new" can't be taken back:
+only the next release replaces it. So it names only what the app's own store listing names. Never another app the
+store might object to, such as an unofficial client of a music or video service, even one the app works with behind the
+scenes: call it by the service players see ("YouTube"), or leave it out. A pushed commit can't be reworded, and
+rewriting the default branch's history doesn't unpublish what a store already shows.
+
 Maintenance scopes become one fixed line each, whatever their descriptions: `deps` ("Updated components for stability
 and security."), `machinery` and `build` ("Kept the app up to date with the latest Android versions."), and the app's
 own, listed under `scope-notes` in its `.github/workflows/ci.yml` (`catalog`, say). A patch release made of
@@ -80,6 +86,7 @@ fix players notice takes a scope that isn't a maintenance one, and a dependency 
    end.
 2. `git log -1 --format=%B | grep -nE '(^|[^[:alnum:]_])#[0-9]+'` prints nothing.
 3. Nothing in the message matches `config/forbidden-names.txt`.
+4. A `feat`, `fix`, `perf` or `revert` description names no app the store listing doesn't.
 
 A wrong commit already pushed to a pull request's branch: build a new branch from the default branch with a corrected
 commit, open a new pull request from it, and close the old one. A wrong commit already on the default branch stays
