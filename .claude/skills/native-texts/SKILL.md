@@ -69,6 +69,12 @@ attesa…") is no fault in an app whose register is impersonal.
 - **Every text in every language, in the same change**: the build fails on a text missing from a language. Never copy
   the English into another language's file as a stand-in.
 - **Placeholders** (`%1$s`, `%2$d`): each one exactly once, as in the English; they may move.
+- **One sentence, one text**: never build a sentence from texts in code (`"$a. $b"`, a text plus a hard-coded
+  full stop): word order, punctuation and spacing differ between languages. What the code adds goes in as a
+  placeholder.
+- **Each text in its screen's section**, with the others of its kind and their prefix (`diag_` for diagnostics,
+  `badge_` for badges), in every language's file in the same order: a text appended at the end of whatever section
+  is last is hard to find and to keep consistent.
 - **The app's name is a placeholder, never in a file**: it is a brand, so no language puts an ending on it or declines
   it. Write around it, inflecting the word for "app" or "game" next to it when the grammar needs one.
 - **Plurals**: every form the language has (one, few, many, other...), by the Unicode rules, even where English has two.
