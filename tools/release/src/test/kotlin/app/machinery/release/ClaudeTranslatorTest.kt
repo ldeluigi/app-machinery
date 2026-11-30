@@ -4,6 +4,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import kotlinx.serialization.json.Json
 import java.io.IOException
 
@@ -23,6 +24,14 @@ class ClaudeTranslatorTest :
                     "it" to listOf("Riproduci il brano dall'inizio", "Componenti aggiornati."),
                     "de" to listOf("Song von Anfang an wiederholen"),
                 )
+        }
+
+        test("the notes keep the register the app sets, or else the one that fits what it is") {
+            val voice = "neutral and precise, for adults using a technical tool"
+            ClaudeTranslator.instructions("My App, a tool", voice) shouldContain "app's own texts: $voice."
+            ClaudeTranslator.instructions("My App, a game") shouldContain
+                "app's own texts: ${ClaudeTranslator.USUAL_VOICE}."
+            ClaudeTranslator.instructions("My App, a tool", voice) shouldNotContain "\n"
         }
 
         test("a failed run says why: expired token, usage limit, outage") {

@@ -27,8 +27,9 @@ settings/                 repository settings, labels and rulesets as code
 release/releaserc.yml     semantic-release, as the apps' releases run it
 .claude/skills/           the agents' skills, which the monthly refresh copies into every app: commit-messages
                           (commits and pull request titles that pass CI), smooth-ui (screens that never jump nor
-                          drop a frame) and native-texts (texts that sound native in every language and fit the
-                          stores); the agents' prompts tell them to read and check against them
+                          drop a frame) and native-texts (texts in everyday words, at the register the app sets,
+                          in every language, and that fit the stores); the agents' prompts tell them to read and
+                          check against them
 ```
 
 ## How an app calls a workflow

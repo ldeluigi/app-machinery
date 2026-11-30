@@ -12,7 +12,8 @@ import java.io.File
  * for the first release); `GITHUB_REPOSITORY`, `GITHUB_API_URL` and `GH_TOKEN` to read the earlier releases (only
  * this one's changes without them); `APP_ABOUT` (what the app is, after its name, for the translations), `TRANSLATIONS`
  * (the app's Compose resources, whose `values-*` folders give its languages) and `SCOPE_NOTES` (the app's own
- * maintenance scopes, `scope: line` each). The app's name and id come from its gradle.properties ([AppIdentity]).
+ * maintenance scopes, `scope: line` each). The app's name, id and register come from its gradle.properties
+ * ([AppIdentity]).
  * Writes `type`, `priority` and `app-id` to `$GITHUB_OUTPUT` in GitHub Actions: a patch release that only does
  * maintenance gets a lower priority than one that fixes something, and the upload needs the id.
  */
@@ -31,7 +32,7 @@ fun main() {
     val releases = listOf(latest) + if (first) emptyList() else earlierThan(version, scopes)
     val about = listOfNotNull(name, env("APP_ABOUT")).joinToString(", ")
     val english = mapOf(PlayLanguages.DEFAULT to PlayNotes.compose(releases))
-    val notes = english + translated(PlayNotes.shown(releases), about)
+    val notes = english + translated(PlayNotes.shown(releases), about, app.voice)
     val type = ReleaseType.of(version, env("RELEASE_NOTES").orEmpty(), scopes)
     File("whatsnew").mkdirs()
     notes.forEach { (language, text) -> File("whatsnew/whatsnew-$language").writeText(text) }
@@ -58,15 +59,19 @@ private fun earlierThan(
         .map { ReleaseChanges(it.version, PlayNotes.changes(it.changelog, scopes)) }
 }
 
-/** The notes of [releases] in each of Play's store listing languages that the app speaks and Claude translates. */
+/**
+ * The notes of [releases] in each of Play's store listing languages that the app speaks and Claude translates, for
+ * the app [about] at the register [voice].
+ */
 private fun translated(
     releases: List<ReleaseChanges>,
     about: String,
+    voice: String?,
 ): Map<String, String> {
     val languages = PlayLanguages.ofApp(File(env("TRANSLATIONS") ?: "composeApp/src/commonMain/composeResources"))
     val lines = releases.flatMap { it.changes }.distinct()
     val translations =
-        Translations.of(ClaudeTranslator(about), lines, languages.keys.toList()) { failed, reason ->
+        Translations.of(ClaudeTranslator(about, voice), lines, languages.keys.toList()) { failed, reason ->
             warn("Google Play's notes stay in English for ${failed.joinToString(" ")}: $reason")
         }
     return translations

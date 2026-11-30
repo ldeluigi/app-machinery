@@ -23,7 +23,10 @@ cd <repo>
 ```
 
 Then follow the template's README, "Make it yours": it sets the name and id in `gradle.properties`, renames the code's
-package and draws the icon. Commit and push to `main`.
+package and draws the icon. Then say who the app is for and how its texts speak to them: "The app" in `AGENTS.md`, and
+the same in a line, `app.voice`, in `gradle.properties` (`.claude/skills/native-texts/SKILL.md`, "The app's register",
+shows both). The agents write every text at that register, and the releases translate the notes at it; without it, an
+app speaks as a tool for adults. Commit and push to `main`.
 
 ## 3. Settings and secrets
 

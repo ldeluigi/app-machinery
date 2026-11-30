@@ -29,6 +29,8 @@ import kotlin.io.path.writeText
 class ClaudeTranslator(
     /** The app's name and what it is, which Claude needs to translate well: `MyApp, a game in which ...`. */
     private val app: String = "an app",
+    /** The register of the app's texts ([AppIdentity.voice]), which the notes keep; null for the usual one. */
+    private val voice: String? = null,
     private val command: String = "claude",
     private val timeoutMinutes: Long = TIMEOUT_MINUTES,
 ) : Translator {
@@ -68,7 +70,7 @@ class ClaudeTranslator(
                     "--strict-mcp-config",
                     "--no-session-persistence",
                     "--system-prompt",
-                    instructions(app),
+                    instructions(app, voice),
                     "--json-schema",
                     schema,
                 )
@@ -134,14 +136,24 @@ class ClaudeTranslator(
                 "ANTHROPIC_API_KEY",
             )
 
-        /** What Claude does, for [app]. */
-        fun instructions(app: String) =
-            """
+        /**
+         * The register of an app that sets none: the formality that fits what it is, as the `native-texts` skill
+         * says.
+         */
+        const val USUAL_VOICE =
+            "the formality that fits what the app is and who uses it: friendly for a game or a casual app, neutral " +
+                "and precise for a tool"
+
+        /** What Claude does, for [app], whose texts have the register [voice] (the usual one when null). */
+        fun instructions(
+            app: String,
+            voice: String? = null,
+        ) = """
             You translate the release notes of $app. The notes appear in the app stores under "What's new".
             The message is JSON: "lines" are the English notes, one change each, and "languages" are BCP 47 tags.
-            Write every line in every language the way a native speaker would say it, telling a friend what changed
-            in the app: short, warm and natural, in everyday words, addressing the reader informally where the language
-            has an informal you. Never render the English word for word: keep what each line says, and only that, and
+            Write every line in every language in the words its speakers use every day, short and natural, at the
+            register of the app's own texts: ${voice ?: USUAL_VOICE}. Address the reader as the phone's own texts do
+            in that language. Never render the English word for word: keep what each line says, and only that, and
             shape the sentence, its tense and its person as that language would. Keep the names of the app and of
             other apps, brands and products as they are. Each translation is one line, without bullets, numbers or
             quotes.

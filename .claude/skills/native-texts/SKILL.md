@@ -1,25 +1,51 @@
 ---
 name: native-texts
-description: How to write and translate every text people read - the app's strings in every language, achievements, store listings, and the commit messages that become the stores' "What's new" - so each language sounds like a native speaker talking, and every store accepts it. Use before adding or changing any text, translation, achievement, store listing or release note, and to review one.
+description: How to write and translate every text people read - the app's strings in every language, achievements, store listings, and the commit messages that become the stores' "What's new" - so each language uses the words its speakers use every day, at the formality the app's users expect, and every store accepts it. Use before adding or changing any text, translation, achievement, store listing or release note, and to review one.
 ---
 
 # Texts that sound native, in every language
 
 The owner judges an app's texts as a native speaker would: a text that is correct but reads like a translation is
-a bug. These rules come from what reviews of the apps found. Read them before you add or change a text in any
-language, and check your change against the list at the end.
+a bug, and so is one that speaks to its users more formally or more casually than the app does. These rules come
+from what reviews of the apps found. Read them before you add or change a text in any language, and check your change
+against the list at the end.
 
 This skill is app-machinery's: its monthly refresh copies it into every app. Change it there, not in an app. An app's
-`AGENTS.md` says its voice, who its texts speak to and its key terms; where it is more precise than this, it wins.
+`AGENTS.md` says, under "The app", who uses it, the register of its texts with examples, and its key terms; where it
+is more precise than this, it wins.
+
+## The app's register
+
+The register is how formally an app speaks and in which person: it follows who uses the app, never a language's
+habits nor a taste for the informal. Each app sets it in two places, which say the same:
+
+- `app.voice` in its `gradle.properties`: one line in English, which the release notes' translator reads, e.g.
+  `app.voice=neutral and precise, for adults using a technical tool: impersonal statuses, the informal you in
+  instructions` or `app.voice=friendly and playful, for friends playing together: it speaks as itself, the informal
+  you`.
+- Its `AGENTS.md`, under "The app": the same, with examples in a language the app has.
+
+The usual two:
+
+- **A tool for adults** (a technical app, a work app): neutral and precise. Statuses are impersonal, as phones' own
+  settings word them (Italian "In attesa che l'altro telefono scelga", "Connessione in corso…", "Ricezione del
+  file"); the app never speaks as "I".
+- **A game or a casual app**: friendly and warm. It may speak as itself (Italian "Attendo l'altro giocatore…",
+  "Cerco le canzoni…").
+
+An app that says neither is a tool for adults. Within an app, every text keeps its register, including those already
+there: never rewrite a text only to move it to another register, and a status that names what is happening ("In
+attesa…") is no fault in an app whose register is impersonal.
 
 ## What a good text is
 
-- **What a native speaker would say out loud in that spot**, not what the English words map to. Restructure, drop
-  words, use the idioms people use. Grammatical and faithful but never said that way is wrong.
-- **Verbs, not nouns**: a status says what is happening as people say it (Italian "Carico le foto…", never
-  "Caricamento foto…"); a button says what it does.
-- **The register the app's users expect**: for a casual app, the informal "you" where the language has one, warm and
-  short, never bureaucratic.
+- **The words people use every day for that thing**, in that spot, at the app's register: not what the English
+  words map to, no calque, no rare or bureaucratic word ("Si prega di attendere"). Restructure, drop words, use the
+  language's own turns. Grammatical and faithful but never worded that way by its speakers is wrong.
+- **The app's register in every text** (above): the same formality and person on every screen. A button says what
+  it does.
+- **The person addressed the same way everywhere**: as the phone's own texts do in that language (in Italian the
+  informal "tu", "Scegli un file", whatever the register), unless the app's `AGENTS.md` says otherwise.
 - **Short where the room is short**: buttons, chips, tabs, titles. Look up where a text is shown
   (`Res.string.<key>` in the code) to see its role and its room before you write it.
 - **Who it speaks to**: a manual action and a button speak to the one person doing it. Where something may belong to a
@@ -31,9 +57,10 @@ This skill is app-machinery's: its monthly refresh copies it into every app. Cha
   in every language and in commit messages too.
 - **Names of achievements, levels and badges**: plain names people get at once beat clever ones; use the language's
   own wordplay only when it is as obvious as the English pun.
-- **Screen-reader texts are spoken sentences** too, in the same voice.
+- **Screen-reader texts are spoken sentences** too, at the same register.
 - **Exact meaning**: nothing added that isn't true of the app, nothing that matters left out; numbers, units and
-  symbols as the English has them. Keep a text that is already natural: the goal is the best text, not a different one.
+  symbols as the English has them. Keep a text that is already natural and at the app's register: the goal is the
+  best text, not a different one.
 
 ## The files' rules
 
@@ -56,8 +83,9 @@ This skill is app-machinery's: its monthly refresh copies it into every app. Cha
 
 ## Commit messages are release notes
 
-`feat` and `fix` commits become the stores' "What's new" in every language. Write their description for the people
-who use the app: what they now get or what works again, in their words, never the code's ("feat(home): count
+`feat` and `fix` commits become the stores' "What's new" in every language, which the release translates at the
+register of `app.voice`. Write their description for the people who use the app: what they now get or what works
+again, in their words, never the code's ("feat(home): count
 backwards too", not "feat: add decrement to counter view model"). Like every store text, they name no app the store
 listing doesn't, such as an unofficial client of a service the app plays from: a published "What's new" stays until the
 next release. The `commit-messages` skill has the format.
@@ -67,18 +95,20 @@ next release. The `commit-messages` skill has the format.
 When the owner asks to make a language (or all of them) sound native:
 
 1. Give each language its own native-speaker pass: the English with its comments, the current text, where each text
-   is used, the app's voice, and a language the owner already approved as the model of the voice (not as a source).
-   It keeps what is natural, rewrites the rest, and keeps a glossary of the key terms so they stay consistent.
+   is used, the app's register (above), and a language the owner already approved as the model of the register (not
+   as a source). It keeps what is natural and at the register, rewrites the rest, and keeps a glossary of the key
+   terms so they stay consistent.
 2. Have a second native speaker judge each change **blind**: the current and the proposed text in random order, with
-   the English, the note and where it is used; it picks one, or writes a third when both are wrong. Closeness to the
-   English is no merit. Apply the picks.
+   the English, the note, where it is used and the app's register; it picks the one in everyday words at that
+   register, or writes a third when both are wrong. Closeness to the English is no merit, and another register is no
+   improvement. Apply the picks.
 3. Check the placeholders, plurals and escaping of every changed text, then run `./gradlew check`.
 4. Show the owner a sample of the changes in a language they read, with the English, before opening the pull request.
 
 ## Before you open the pull request
 
-- [ ] Every new or changed text is in every language, each as a native speaker would say it, with the language's
-      existing words for the app's things.
+- [ ] Every new or changed text is in every language, each in the words its speakers use every day, at the app's
+      register, with the language's existing words for the app's things.
 - [ ] Manual actions and buttons speak to one person; shared results fit one person or many.
 - [ ] What users earn is unlocked, never opened.
 - [ ] Placeholders, plurals and the app name's placeholder are right in every language; `./gradlew check` passes.
