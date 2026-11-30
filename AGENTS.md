@@ -38,11 +38,13 @@ before changing anything.
 
 ## What the owner expects of every app
 
-The shared skills `smooth-ui` (screens that never jump nor drop a frame) and `native-texts` (texts that sound native
-in every language and fit the stores), in `.claude/skills/`, hold what reviews of the apps found. The monthly refresh
-copies them into every app, and the agents' prompts tell the agents to check their changes against them. When an app
-teaches something new about either (a screen that jumps or stutters, a text that reads like a translation, a text a
-store refuses), add it to the skill here, without naming the app (rule 1), so that no app repeats it.
+The shared skills `smooth-ui` (screens that never jump nor drop a frame) and `native-texts` (texts in the words people
+use every day, at the formality the app's users expect, in every language, and that fit the stores), in
+`.claude/skills/`, hold what reviews of the apps found. The monthly refresh copies them into every app, and the agents'
+prompts tell the agents to check their changes against them. When an app teaches something new about either (a screen
+that jumps or stutters, a text that reads like a translation or in the wrong register, a text a store refuses), add it
+to the skill here, without naming the app (rule 1), so that no app repeats it. Each app sets its own register
+(`app.voice` in its gradle.properties, "The app" in its `AGENTS.md`): the skill says how, never which.
 
 ## Before pushing
 

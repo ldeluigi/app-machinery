@@ -33,6 +33,13 @@ class AppIdentityTest :
             AppIdentity.of(file) shouldBe AppIdentity("Café #1", "com.example.cafe")
         }
 
+        test("reads the register of the app's texts, when it sets one") {
+            val voice = "app.voice = friendly and playful, for friends playing together\n"
+            AppIdentity.of(properties("app.name=My App\napp.id=com.example.myapp\n$voice")).voice shouldBe
+                "friendly and playful, for friends playing together"
+            AppIdentity.of(properties("app.name=My App\napp.id=com.example.myapp\napp.voice= \n")).voice shouldBe null
+        }
+
         test("a missing or blank property fails, naming it") {
             val file = properties("app.name=\napp.id=com.example.myapp\n")
             shouldThrow<IllegalStateException> { AppIdentity.of(file) }.message shouldContain "app.name"

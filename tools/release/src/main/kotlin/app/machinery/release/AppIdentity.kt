@@ -11,6 +11,8 @@ import java.util.Properties
 data class AppIdentity(
     val name: String,
     val id: String,
+    /** The register of the app's texts, `app.voice`, which the translations keep; null when the app sets none. */
+    val voice: String? = null,
 ) {
     companion object {
         /** The identity in [file], the app's gradle.properties: by default the one in the working directory. */
@@ -22,7 +24,8 @@ data class AppIdentity(
                 checkNotNull(properties.getProperty("app.$key")?.takeIf { it.isNotBlank() }) {
                     "Set app.$key in ${file.path}"
                 }
-            return AppIdentity(property("name"), property("id"))
+            val voice = properties.getProperty("app.voice")?.trim()?.takeIf { it.isNotEmpty() }
+            return AppIdentity(property("name"), property("id"), voice)
         }
     }
 }
