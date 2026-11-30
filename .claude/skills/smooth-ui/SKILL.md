@@ -31,6 +31,12 @@ or opens and gives back its room with an animation, so everything around it glid
   to enter and goes only when its exit ends, a step of the gap's size. Use a spacing that grows with the item (an
   arrangement whose gap before an item is in proportion to its height up to the gap), or put the item's space inside
   its animated content and none in the parent.
+- **A column as high as its items counts every gap in full**, whatever its arrangement places: with a spacing that
+  grows with the item, the gap not used yet still sits at the column's end, and everything below the column jumped by
+  a gap as a section started to open and again as it finished closing. A column that something stands below (a section
+  inside a screen) reports the height of its items and the gaps they use, not the gaps it counted (a layout modifier
+  that leaves the unused room out, or a column layout of its own). Check it by following what stands below, frame by
+  frame, while an item opens and closes.
 - **A sibling that takes the leftover room** (`weight(1f)`, `fillMaxHeight`): any step in the others' sizes moves or
   resizes it at once. Give the animated items their space inside their animation.
 - **Lazy lists**: give items stable keys and `Modifier.animateItem()` so rows glide when they are reordered, filtered
@@ -83,7 +89,11 @@ or opens and gives back its room with an animation, so everything around it glid
   screen's content in the middle of a navigation transition with an early return; crossfade it, and let heavy first
   frames land after the transition.
 - **Expensive things appear before they are needed**: compose a card's hidden face from the start (alpha 0 in its own
-  layer) rather than on the frame it flips, when it turns fastest.
+  layer) rather than on the frame it flips, when it turns fastest. The same for a big section that opens on a tap (an
+  "advanced settings" with dozens of chips): `AnimatedVisibility` composes it on the frame of the tap, many times longer
+  than the frames after it, and again at every opening, since it throws it away once closed. Compose it folded away once
+  the screen has landed, keep it after it closes, and open its room in a layout modifier, its content in a layer of its
+  own so that only its place changes on each frame.
 
 ## Gestures follow the finger
 
@@ -133,7 +143,9 @@ the app's background dispatcher), and its result comes back as state:
 ## Before you open the pull request
 
 - [ ] Everything that appears, goes or changes size while shown keeps its place or animates its room, including the
-      spacing around it and siblings that take the leftover room.
+      spacing around it, the height of the column it is in, and siblings that take the leftover room.
+- [ ] A section that opens and closes has a test that steps the clock one frame at a time and follows what stands below
+      it: no step of a whole gap as it starts to open or finishes closing, and no frame far slower than the others.
 - [ ] Everything that moves follows the frames and is read while drawing or laying out; per-frame drawing has its own
       layer and allocates nothing.
 - [ ] Dragged things stay exactly under the finger.
