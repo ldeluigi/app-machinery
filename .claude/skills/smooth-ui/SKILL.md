@@ -144,6 +144,8 @@ the app's background dispatcher), and its result comes back as state:
 
 - [ ] Everything that appears, goes or changes size while shown keeps its place or animates its room, including the
       spacing around it, the height of the column it is in, and siblings that take the leftover room.
+- [ ] A section that opens and closes has a test that steps the clock one frame at a time and follows what stands below
+      it: no step of a whole gap as it starts to open or finishes closing, and no frame far slower than the others.
 - [ ] Everything that moves follows the frames and is read while drawing or laying out; per-frame drawing has its own
       layer and allocates nothing.
 - [ ] Dragged things stay exactly under the finger.
