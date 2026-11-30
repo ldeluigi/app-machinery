@@ -51,7 +51,8 @@ or opens and gives back its room with an animation, so everything around it glid
 - **Values that are known early are set early**: a list of locked options shown complete and then trimmed after a
   background count looked like a glitch. What is read in the background at start-up (a saved game, settings) and is
   there already when a screen starts is its initial state, not `false` then `true` a moment later: a Resume button that
-  slid in after the home screen appeared looked broken.
+  slid in after the home screen appeared looked broken. A link that is up before a screen opens (a cable plugged in) is
+  that screen's first choice, not a jump to it after the screen showed another.
 
 ## Every frame on time
 
@@ -94,6 +95,12 @@ or opens and gives back its room with an animation, so everything around it glid
   than the frames after it, and again at every opening, since it throws it away once closed. Compose it folded away once
   the screen has landed, keep it after it closes, and open its room in a layout modifier, its content in a layer of its
   own so that only its place changes on each frame.
+- **An overlay that a tap shows and a timer hides** (a player's controls): keep it composed while hidden and fade it
+  as one layer (`graphicsLayer { alpha }`). Don't place it while it is invisible (a `layout {}` that skips `place`
+  once the fade is out), so it is neither drawn nor touched; clear its semantics while hidden, and stop its loops (a
+  seek bar following the media). `AnimatedVisibility` composed, measured and laid out the whole overlay in the first
+  frame of every tap, and its buttons went on taking taps while it faded out: while it fades out, a touch on it is a
+  touch on what lies under it.
 
 ## Gestures follow the finger
 
@@ -119,6 +126,17 @@ the app's background dispatcher), and its result comes back as state:
   apps for every song, hundreds of IPC calls in one frame.
 - **Files and parsing**: JSON reads, a saved game, a big catalogue. Read once, keep what was read, never decode the
   same file twice; at start-up, defer heavy loads until the first screen has drawn and give them a lower priority.
+- **Texts**: Compose Multiplatform reads each string from the app's files the first time a screen asks for it, and
+  `stringResource` waits for it (`runBlocking`) in the frame that shows the screen: a screen of forty texts paid forty
+  file reads in its first frame. Once the first screen has drawn its first frames, read every text once off the main
+  thread (the suspend `getString` and `getPluralString` over `Res.allStringResources` and
+  `Res.allPluralStringResources`): Compose keeps what it read, so every screen's first frame finds its texts in memory.
+- **What a view model builds**: a view model made in composition (`viewModel { }`) runs its constructor on the main
+  thread, in the frame its screen opens. System services and their callbacks, network clients, sockets and
+  `SecureRandom` built there froze the tap that opened the screen. Build them lazily, make the app-wide ones once the
+  first frames are out, off the main thread, and keep the constructor to what the first frame shows. A platform
+  object that asks the system in its constructor (a volume's range, a brightness) is read in an effect instead, after
+  the frame.
 - **Big collections**: searching, filtering, sorting, counting, dealing from a pool of thousands. A tap that dealt the
   next item on the main thread froze the button and lost the transition's first frames. Guard against a second tap
   while the work runs.
@@ -134,9 +152,12 @@ the app's background dispatcher), and its result comes back as state:
   `StateFlow`, looked at again once when the app comes back in front (off the main thread where the platform allows
   it); screens and view models read it and never ask the system themselves. Two screens that each asked on resume did
   the same calls twice, on the main thread.
-- **Start-up**: hold the heavy loads (catalogues, indexes) until the first screen has drawn its first frames, then run
-  them at a low priority (on Android just above background priority, which itself can confine a thread to the slow
-  cores; on iOS the utility queue), and decode each file once even when two screens ask for it at the same time.
+- **Start-up**: hold the heavy loads (catalogues, indexes, the texts, tidying old files) until the first screen has
+  drawn its first frames, then run them at a low priority (on Android just above background priority, which itself
+  can confine a thread to the slow cores; on iOS the utility queue), and decode each file once even when two screens
+  ask for it at the same time. What the first screen doesn't show (a network client, a transcoder) is built at its
+  first use, never with the app: a client nobody used yet opened a selector before the first frame. A file rewritten
+  at every start, changed or not, is rewritten only when it changes.
 - **Faster code gives the same results**: before speeding up an algorithm whose output users see (a shuffle, a
   ranking), record what it produces for a set of inputs in a test, and keep that test passing.
 
@@ -149,8 +170,9 @@ the app's background dispatcher), and its result comes back as state:
 - [ ] Everything that moves follows the frames and is read while drawing or laying out; per-frame drawing has its own
       layer and allocates nothing.
 - [ ] Dragged things stay exactly under the finger.
-- [ ] No system query, file read, parse or big-list work on the main thread or in composition; data loads before the
-      screen's transition ends.
+- [ ] No system query, file read, parse or big-list work on the main thread or in composition, view model
+      constructors included; data loads before the screen's transition ends, and the texts are read after the first
+      frames.
 - [ ] The first frame shows what the state already has.
 - [ ] Where the app has a way to measure frames (a `run-app` skill with `gfxinfo`), measure the screen you changed
       before and after.
