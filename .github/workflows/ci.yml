@@ -6,7 +6,9 @@ name: CI
 # - Conventional commits: every commit message, as commitlint reads them (releases are made from them);
 # - Repository rules: no forbidden name (config/forbidden-names.txt), no issue number in a commit message, every action
 #   pinned to a commit SHA;
-# - Build and check: `./gradlew check` and a debug build (tests, static analysis, lint, licences, translations).
+# - Build and check: `./gradlew check` and a debug build (tests, static analysis, lint, licences, translations); not again
+#   on the default branch for a squash merge of an up-to-date pull request, whose head had the same tree and passed it
+#   to merge (when the ruleset requires it).
 # Then, where they are worth their time:
 # - Emulator smoke test: the instrumented tests on an Android emulator, on default-branch pushes that change what
 #   Android runs, Gradle dependency updates and machinery refreshes, where runtime regressions are likeliest;
@@ -136,7 +138,36 @@ jobs:
     outputs:
       ios: ${{ steps.ios.outputs.run }}
       android: ${{ steps.ios.outputs.android }}
+      checked: ${{ steps.checked.outputs.checked }}
     steps:
+      # A squash merge of a pull request that was up to date is the very tree its head had, which the default branch's
+      # ruleset made pass Build and check before it could merge: that build isn't run again. Any other push (a pull
+      # request that wasn't up to date, a push of its own, a ruleset that doesn't require the check) is built.
+      - id: checked
+        name: Whether a pull request already checked this tree
+        if: >-
+          github.event_name == 'push' &&
+          github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          checked=false
+          head="$(gh api "repos/$GH_REPO/commits/$SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null and .base.ref == env.BRANCH)][0].head.sha // empty' || true)"
+          required="$(gh api "repos/$GH_REPO/rules/branches/$BRANCH" \
+            --jq '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context]
+              | any(endswith("Build and check"))' || true)"
+          if [ -n "$head" ] && [ "$required" = "true" ]; then
+            tree="$(gh api "repos/$GH_REPO/git/commits/$SHA" --jq .tree.sha)"
+            if [ "$(gh api "repos/$GH_REPO/git/commits/$head" --jq .tree.sha)" = "$tree" ]; then
+              checked=true
+              echo "::notice::The pull request's head ($head) had this very tree, and passed Build and check to merge."
+            fi
+          fi
+          echo "checked=$checked" >> "$GITHUB_OUTPUT"
       # Read when the job runs, not from the event: a re-run sees a label added since. A push tests each platform only
       # when what it would release (the changes since the latest release) changes what that platform runs: the build (Gradle files, the shared texts and files), or Kotlin code
       # outside the other platform's own source sets and app. The JVM tools in tools/ (Build and check builds and tests
@@ -314,7 +345,9 @@ jobs:
 
   build:
     name: Build and check
-    if: ${{ !inputs.store-listing }}
+    needs: scope
+    # Not again on the default branch for the tree a pull request checked (see Scope); always when Scope found nothing
+    if: ${{ !cancelled() && !inputs.store-listing && needs.scope.outputs.checked != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -346,8 +379,11 @@ jobs:
   emulator-smoke:
     name: Emulator smoke test
     needs: [scope, build]
-    # On the default branch, only when the push changes what Android runs (see Scope)
+    # On the default branch, only when the push changes what Android runs (see Scope), after Build and check or with
+    # the tree a pull request checked
     if: >-
+      !cancelled() && needs.scope.result == 'success' &&
+      (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.scope.outputs.checked == 'true')) &&
       (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
       needs.scope.outputs.android == 'true') ||
       startsWith(github.head_ref, 'dependabot/gradle/') ||
@@ -473,14 +509,15 @@ jobs:
 
   release:
     name: Version, build and GitHub Release
-    needs: [commits, repository-rules, build, emulator-smoke, ios]
+    needs: [scope, commits, repository-rules, build, emulator-smoke, ios]
     # A template repository (app-template) builds and tests as an app does, but never releases: its apps do.
     if: >-
       !cancelled() && github.event_name == 'push' &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
       !github.event.repository.is_template &&
       needs.commits.result == 'success' && needs.repository-rules.result == 'success' &&
-      needs.build.result == 'success' &&
+      needs.scope.result == 'success' &&
+      (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.scope.outputs.checked == 'true')) &&
       (needs.emulator-smoke.result == 'success' || needs.emulator-smoke.result == 'skipped') &&
       (needs.ios.result == 'success' || needs.ios.result == 'skipped')
     runs-on: ubuntu-latest
