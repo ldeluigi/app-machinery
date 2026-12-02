@@ -8,11 +8,13 @@ name: CI
 #   pinned to a commit SHA;
 # - Build and check: `./gradlew check` and a debug build (tests, static analysis, lint, licences, translations).
 # Then, where they are worth their time:
-# - Emulator smoke test: the instrumented tests on an Android emulator, on the default branch, Gradle dependency updates
-#   and machinery refreshes, where runtime regressions are likeliest;
+# - Emulator smoke test: the instrumented tests on an Android emulator, on default-branch pushes that change what
+#   Android runs, Gradle dependency updates and machinery refreshes, where runtime regressions are likeliest;
 # - Build and test for iOS: the Kotlin tests on an iOS simulator, the Xcode build and its UI tests, on default-branch
-#   pushes that touch code, pull requests labelled `ios`, and runs started by hand (macOS minutes cost ten times Linux
-#   ones on a private repository). Its screenshots, screen recording and any crash report are the `ios-screenshots`
+#   pushes that change what iOS runs, pull requests labelled `ios`, and runs started by hand (macOS minutes cost ten
+#   times Linux ones on a private repository). A push changes what a platform runs when it changes the build or Kotlin
+#   code outside the other platform's own source sets and app (the Scope job); the stores get every release all the
+#   same. Its screenshots, screen recording and any crash report are the `ios-screenshots`
 #   artifact.
 # On the default branch, once all of those passed:
 # - Version, build and GitHub Release: semantic-release decides from the Conventional Commits whether to release and
@@ -133,10 +135,14 @@ jobs:
       pull-requests: read
     outputs:
       ios: ${{ steps.ios.outputs.run }}
+      android: ${{ steps.ios.outputs.android }}
     steps:
-      # Read when the job runs, not from the event: a re-run sees a label added since
+      # Read when the job runs, not from the event: a re-run sees a label added since. A push tests each platform only
+      # when what it would release (the changes since the latest release) changes what that platform runs: the build (Gradle files, the shared texts and files), or Kotlin code
+      # outside the other platform's own source sets and app. The JVM tools in tools/ (Build and check builds and tests
+      # them) and anything else (docs, store texts, data the tools pack) change neither.
       - id: ios
-        name: Whether iOS builds
+        name: Whether iOS builds, and the emulator tests Android
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -148,21 +154,37 @@ jobs:
           LISTING: ${{ inputs.store-listing }}
         run: |
           run=false
+          android=true
           case "$EVENT" in
             workflow_dispatch)
               [ "$LISTING" = "true" ] || run=true ;;
             pull_request)
               gh pr view "$PR" --json labels --jq '.labels[].name' | grep -qxF "$LABEL" && run=true ;;
             push)
-              if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              # What the release would ship: the changes since the last one, so that a push that tests nothing can't
+              # release an earlier push's changes that failed their tests
+              base="$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>/dev/null || true)"
+              [ -n "$base" ] || base="$BEFORE"
+              if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
                 run=true
-              elif gh api "repos/$GH_REPO/compare/$BEFORE...$SHA" --paginate --jq '.files[].filename' |
-                grep -qE '\.kts?$|^gradle/|^gradle\.properties$|^\.java-version$|^iosApp/|/composeResources/'; then
-                run=true
+              else
+                files="$(gh api "repos/$GH_REPO/compare/$base...$SHA" --paginate --jq '.files[].filename' |
+                  grep -vE '^tools/' || true)"
+                both='\.kts$|^gradle/|^gradle\.properties$|^\.java-version$|/composeResources/'
+                kotlin="$(grep -E '\.kt$' <<< "$files" || true)"
+                if grep -qE "$both|^iosApp/" <<< "$files" ||
+                  grep -vE '/src/android[^/]*/|^androidApp/' <<< "$kotlin" | grep -q .; then
+                  run=true
+                fi
+                if ! grep -qE "$both|^androidApp/|/src/android[^/]*/" <<< "$files" &&
+                  ! grep -vE '/src/(ios|apple|native)[^/]*/|^iosApp/' <<< "$kotlin" | grep -q .; then
+                  android=false
+                fi
               fi ;;
           esac
-          echo "iOS builds: $run"
+          echo "iOS builds: $run; the emulator tests Android: $android"
           echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "android=$android" >> "$GITHUB_OUTPUT"
 
   commits:
     name: Conventional commits
@@ -323,9 +345,11 @@ jobs:
 
   emulator-smoke:
     name: Emulator smoke test
-    needs: build
+    needs: [scope, build]
+    # On the default branch, only when the push changes what Android runs (see Scope)
     if: >-
-      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) ||
+      (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      needs.scope.outputs.android == 'true') ||
       startsWith(github.head_ref, 'dependabot/gradle/') ||
       startsWith(github.head_ref, 'machinery/')
     runs-on: ubuntu-latest
@@ -456,7 +480,8 @@ jobs:
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
       !github.event.repository.is_template &&
       needs.commits.result == 'success' && needs.repository-rules.result == 'success' &&
-      needs.build.result == 'success' && needs.emulator-smoke.result == 'success' &&
+      needs.build.result == 'success' &&
+      (needs.emulator-smoke.result == 'success' || needs.emulator-smoke.result == 'skipped') &&
       (needs.ios.result == 'success' || needs.ios.result == 'skipped')
     runs-on: ubuntu-latest
     environment: release
