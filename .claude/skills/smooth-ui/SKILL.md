@@ -27,6 +27,10 @@ or opens and gives back its room with an animation, so everything around it glid
 - **A container whose content grows or shrinks** (a card that opens, a text that rewraps, a FlowRow whose chips
   change): `animateContentSize()`. It clips to its bounds: never on something with a halo, a glow or a dragged item
   that leaves its bounds.
+- **A label that carries a live count** (a chip's "· 2,846 songs", a button's total) changes its width at every new
+  count: let the width glide (`animateContentSize()` inside its background and border, so they follow it). A shape
+  drawn from a seed taken from the text (an organic outline, a scribble) takes a new seed at every count: a chip's
+  outline changed at every tap on the filters below it. Seed it from what stays (the label without its count).
 - **The spacing of a `spacedBy` column or row arrives at once**: the gap before an item appears the moment it starts
   to enter and goes only when its exit ends, a step of the gap's size. Use a spacing that grows with the item (an
   arrangement whose gap before an item is in proportion to its height up to the gap), or put the item's space inside
@@ -142,7 +146,9 @@ the app's background dispatcher), and its result comes back as state:
   while the work runs.
 - **Recounts**: redo work only when its inputs changed (not for every settings tap or resume), one at a time
   (`limitedParallelism(1)`, so cancelled runs don't pile up), and keep the previous list or set instance when the new one
-  is equal, so screens skip recomposing.
+  is equal, so screens skip recomposing. A screen that shows the count of a choice not taken (what "Custom" would
+  give while a preset is chosen) keeps the last few counts, so that going back and forth between two choices counts
+  nothing again.
 - **Formatters**: number and date formatters cached per locale and style, never built per call in composition.
 - **Composition stays cheap**: pass each section only the fields it reads, so a keystroke doesn't recompose a whole
   form; `remember` objects of lambdas (action holders) instead of rebuilding them on every recomposition; give list
