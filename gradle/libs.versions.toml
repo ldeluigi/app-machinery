@@ -3,8 +3,8 @@
 
 [versions]
 # Gradle plugins the conventions apply
-agp = "9.4.1"
-kotlin = "2.4.21"
+agp = "9.5.3"
+kotlin = "2.5.0"
 kotlin-qa = "1.11.5"
 git-semver = "7.3.3"
 licensee = "1.14.1"
@@ -12,7 +12,7 @@ aboutlibraries = "15.3.0"
 compose-multiplatform = "1.12.2"
 compose-multiplatform-material3 = "1.9.0"
 kotest = "6.2.5"
-ksp = "2.3.14"
+ksp = "2.3.15"
 # Libraries the conventions add to the apps' modules
 compose-bom = "2026.11.01"
 kotlinx-serialization = "1.13.0"
