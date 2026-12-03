@@ -16,42 +16,45 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 }
 
-val uploadListingScripts by tasks.registering(CreateStartScripts::class) {
-    description =
-        "Writes the start scripts of upload-listing, which replaces the Play listing's graphics and texts that changed."
-    mainClass = "app.machinery.release.UploadListingKt"
-    applicationName = "upload-listing"
-    outputDir =
-        layout.buildDirectory
-            .dir("upload-listing-scripts")
-            .map { it.asFile }
-            .get()
-    classpath = files(tasks.jar) + configurations.runtimeClasspath.get()
-}
+val uploadListingScripts =
+    tasks.register<CreateStartScripts>("uploadListingScripts") {
+        description =
+            "Writes the start scripts of upload-listing, which replaces the Play listing's graphics and texts that changed."
+        mainClass = "app.machinery.release.UploadListingKt"
+        applicationName = "upload-listing"
+        outputDir =
+            layout.buildDirectory
+                .dir("upload-listing-scripts")
+                .map { it.asFile }
+                .get()
+        classpath = files(tasks.jar) + configurations.runtimeClasspath.get()
+    }
 
-val appStoreScripts by tasks.registering(CreateStartScripts::class) {
-    description = "Writes the start scripts of app-store, which fills in the app's App Store Connect record."
-    mainClass = "app.machinery.release.AppStoreKt"
-    applicationName = "app-store"
-    outputDir =
-        layout.buildDirectory
-            .dir("app-store-scripts")
-            .map { it.asFile }
-            .get()
-    classpath = files(tasks.jar) + configurations.runtimeClasspath.get()
-}
+val appStoreScripts =
+    tasks.register<CreateStartScripts>("appStoreScripts") {
+        description = "Writes the start scripts of app-store, which fills in the app's App Store Connect record."
+        mainClass = "app.machinery.release.AppStoreKt"
+        applicationName = "app-store"
+        outputDir =
+            layout.buildDirectory
+                .dir("app-store-scripts")
+                .map { it.asFile }
+                .get()
+        classpath = files(tasks.jar) + configurations.runtimeClasspath.get()
+    }
 
-val achievementsScripts by tasks.registering(CreateStartScripts::class) {
-    description = "Writes the start scripts of achievements, which brings a game's achievements up to date."
-    mainClass = "app.machinery.release.AchievementsToolKt"
-    applicationName = "achievements"
-    outputDir =
-        layout.buildDirectory
-            .dir("achievements-scripts")
-            .map { it.asFile }
-            .get()
-    classpath = files(tasks.jar) + configurations.runtimeClasspath.get()
-}
+val achievementsScripts =
+    tasks.register<CreateStartScripts>("achievementsScripts") {
+        description = "Writes the start scripts of achievements, which brings a game's achievements up to date."
+        mainClass = "app.machinery.release.AchievementsToolKt"
+        applicationName = "achievements"
+        outputDir =
+            layout.buildDirectory
+                .dir("achievements-scripts")
+                .map { it.asFile }
+                .get()
+        classpath = files(tasks.jar) + configurations.runtimeClasspath.get()
+    }
 
 distributions.main {
     contents {

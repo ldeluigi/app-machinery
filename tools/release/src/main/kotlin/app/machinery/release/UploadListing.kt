@@ -27,7 +27,7 @@ fun main(args: Array<String>) {
     val (images, languages) =
         runCatching { StoreArt.sync(art, edit) to PlayListing.sync(texts, edit) }
             // Play expires a forgotten edit by itself: the error that stopped the sync is the one to report.
-            .onFailure { runCatching { edit.discard() } }
+            .onFailure { discardIfAble(edit) }
             .getOrThrow()
     if (images.isEmpty() && languages.isEmpty()) {
         edit.discard()
@@ -49,3 +49,8 @@ fun main(args: Array<String>) {
 
 private fun environment(name: String): String =
     checkNotNull(System.getenv(name)?.takeIf { it.isNotBlank() }) { "$name is not set" }
+
+/** Discards [edit], or leaves it for Play to expire when that fails too. */
+private fun discardIfAble(edit: PlayEdit) {
+    if (runCatching { edit.discard() }.isFailure) println("The edit is left for Play to expire.")
+}

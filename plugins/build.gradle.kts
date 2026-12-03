@@ -68,31 +68,35 @@ val numbers =
     listOf("android-compileSdk", "android-targetSdk", "android-minSdk")
         .associateWith { catalog.findVersion(it).get().requiredVersion }
 
-val generateCatalog by tasks.registering {
-    description = "Writes the machinery's catalog into the plugins' code."
-    val output = layout.buildDirectory.dir("generated/catalog")
-    inputs.property("libraries", libraries)
-    inputs.property("numbers", numbers)
-    outputs.dir(output)
-    doLast {
-        fun entries(map: Map<String, String>) = map.entries.joinToString("\n") { (k, v) -> "        \"$k\" to \"$v\"," }
-        output.get().file("MachineryCatalog.kt").asFile.apply { parentFile.mkdirs() }.writeText(
-            """
-            |/** The machinery's version catalog, as this release of the plugins carries it. */
-            |internal object MachineryCatalog {
-            |    val libraries: Map<String, String> = mapOf(
-            |${entries(libraries)}
-            |    )
-            |
-            |    val versions: Map<String, String> = mapOf(
-            |${entries(numbers)}
-            |    )
-            |}
-            |
-            """.trimMargin(),
-        )
+val generateCatalog =
+    tasks.register("generateCatalog") {
+        description = "Writes the machinery's catalog into the plugins' code."
+        val output = layout.buildDirectory.dir("generated/catalog")
+        inputs.property("libraries", libraries)
+        inputs.property("numbers", numbers)
+        outputs.dir(output)
+        doLast {
+            fun entries(map: Map<String, String>) =
+                map.entries.joinToString("\n") { (k, v) -> "        \"$k\" to \"$v\"," }
+            val file = output.get().file("MachineryCatalog.kt").asFile
+            file.parentFile.mkdirs()
+            file.writeText(
+                """
+                |/** The machinery's version catalog, as this release of the plugins carries it. */
+                |internal object MachineryCatalog {
+                |    val libraries: Map<String, String> = mapOf(
+                |${entries(libraries)}
+                |    )
+                |
+                |    val versions: Map<String, String> = mapOf(
+                |${entries(numbers)}
+                |    )
+                |}
+                |
+                """.trimMargin(),
+            )
+        }
     }
-}
 
 sourceSets.main {
     kotlin.srcDir(generateCatalog)
