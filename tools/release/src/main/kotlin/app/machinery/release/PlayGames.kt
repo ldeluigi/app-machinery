@@ -48,10 +48,11 @@ class PlayGamesIds(
         val full = Regex("""(<string name="${Regex.escape(name)}"[^>]*>)[^<]*(</string>)""")
         val empty = Regex("""<string name="${Regex.escape(name)}"([^>]*)/>""")
         val opening = "<string name=\"$name\""
+        val added = """    $opening translatable="false">$value</string>"""
         return when {
             full.containsMatchIn(text) -> full.replace(text) { "${it.groupValues[1]}$value${it.groupValues[2]}" }
             empty.containsMatchIn(text) -> empty.replace(text) { "$opening${it.groupValues[1]}>$value</string>" }
-            else -> text.replace("</resources>", "    $opening translatable=\"false\">$value</string>\n</resources>")
+            else -> text.replace("</resources>", added + "\n</resources>")
         }
     }
 

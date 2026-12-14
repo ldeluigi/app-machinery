@@ -5,8 +5,8 @@
 # Gradle plugins the conventions apply
 agp = "9.5.3"
 kotlin = "2.5.0"
-kotlin-qa = "1.11.5"
-git-semver = "7.3.7"
+kotlin-qa = "1.14.0"
+git-semver = "7.3.9"
 licensee = "1.14.1"
 aboutlibraries = "15.3.0"
 compose-multiplatform = "1.13.0"

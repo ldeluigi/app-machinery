@@ -83,9 +83,11 @@ class AppStoreListingTest :
                     ).apply { initialize(ECGenParameterSpec("secp256r1")) }
                     .generateKeyPair()
             val pem =
-                "-----BEGIN PRIVATE KEY-----\n" +
-                    Base64.getMimeEncoder().encodeToString(keys.private.encoded) +
-                    "\n-----END PRIVATE KEY-----\n"
+                buildString {
+                    appendLine("-----BEGIN PRIVATE KEY-----")
+                    appendLine(Base64.getMimeEncoder().encodeToString(keys.private.encoded))
+                    appendLine("-----END PRIVATE KEY-----")
+                }
             val now = Instant.parse("2026-11-11T10:00:00Z")
             val token = AppStoreToken.sign("KEY123", "issuer-1", AppStoreToken.key(pem), now)
             val (header, payload, signature) = token.split(".")

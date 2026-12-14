@@ -118,7 +118,15 @@ class TestFlightGroupsTest :
             val english = api.body("POST /v1/betaBuildLocalizations")["data"]!!.jsonObject.attributes
             english["locale"] shouldBe JsonPrimitive("en-US")
             english["whatsNew"] shouldBe
-                JsonPrimitive("Play a whole party.\n\nv1.2.0\n- Stars shine brighter\n- Fewer  waits")
+                JsonPrimitive(
+                    """
+                    Play a whole party.
+
+                    v1.2.0
+                    - Stars shine brighter
+                    - Fewer  waits
+                    """.trimIndent(),
+                )
             api.body("POST /v1/betaAppReviewSubmissions")["data"]!!.jsonObject.related("build") shouldBe "B1"
             val summary = report.markdown()
             summary shouldContain "TestFlight group \"Public beta\": public link https://testflight.apple.com/join/abc"

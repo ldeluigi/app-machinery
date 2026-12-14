@@ -136,7 +136,7 @@ data class Achievements(
                     val points = parts.getOrNull(1)?.toIntOrNull()
                     val secret = parts.getOrNull(2) == SECRET
                     if (points == null || parts.size > if (secret) 3 else 2) {
-                        problems += "\"$line\": write the id, the points and maybe \"$SECRET\""
+                        problems += """"$line": write the id, the points and maybe "$SECRET""""
                         return@mapNotNull null
                     }
                     val texts =

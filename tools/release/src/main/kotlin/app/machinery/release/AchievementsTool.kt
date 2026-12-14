@@ -83,7 +83,17 @@ private fun playGames(
         val written = PlayGamesSync(PlayGamesConfiguration(token), achievements, ids, report).run()
         if (written != null) {
             report.owner("Play made ids for new achievements: commit $path as the summary shows it")
-            if (!summary.isNullOrBlank()) File(summary).appendText("\n### $path\n\n```xml\n$written```\n")
+            if (!summary.isNullOrBlank()) {
+                File(summary).appendText(
+                    buildString {
+                        appendLine()
+                        appendLine("### $path")
+                        appendLine()
+                        appendLine("```xml")
+                        appendLine("$written```")
+                    },
+                )
+            }
         }
     }
     return report
