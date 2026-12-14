@@ -14,8 +14,12 @@ class MachineryTest :
                 File(root, ".java-version").writeText("21\n")
                 File(root, "gradle").mkdirs()
                 File(root, "gradle/libs.versions.toml").writeText(
-                    "[versions]\nandroid-compileSdk = \"37\"\n" +
-                        "android-targetSdk = \"$targetSdk\"\nandroid-minSdk = \"26\"\n",
+                    """
+                    [versions]
+                    android-compileSdk = "37"
+                    android-targetSdk = "$targetSdk"
+                    android-minSdk = "26"
+                    """.trimIndent() + "\n",
                 )
             }
 
@@ -40,7 +44,12 @@ class MachineryTest :
             val bumps = Machinery(root).apply(Latest(jdkLts = 21, androidApi = "38"))
             bumps.filter { it.changed }.map { it.name } shouldBe listOf("compileSdk", "targetSdk")
             File(root, "gradle/libs.versions.toml").readText() shouldBe
-                "[versions]\nandroid-compileSdk = \"38\"\nandroid-targetSdk = \"38\"\nandroid-minSdk = \"26\"\n"
+                """
+                [versions]
+                android-compileSdk = "38"
+                android-targetSdk = "38"
+                android-minSdk = "26"
+                """.trimIndent() + "\n"
         }
 
         test("a minor release moves the compileSdk only, and a major one moves past it") {
@@ -48,11 +57,19 @@ class MachineryTest :
             val catalog = File(root, "gradle/libs.versions.toml")
             Machinery(root).apply(Latest(null, androidApi = "37.2")).filter { it.changed }.map { it.name } shouldBe
                 listOf("compileSdk")
-            catalog.readText() shouldContain "android-compileSdk = \"37.2\"\nandroid-targetSdk = \"37\"\n"
+            catalog.readText() shouldContain
+                """
+                android-compileSdk = "37.2"
+                android-targetSdk = "37"
+                """.trimIndent() + "\n"
             Machinery(root).apply(Latest(null, androidApi = "37.1")).none { it.changed } shouldBe true
             Machinery(root).apply(Latest(null, androidApi = "38")).filter { it.changed }.map { it.name } shouldBe
                 listOf("compileSdk", "targetSdk")
-            catalog.readText() shouldContain "android-compileSdk = \"38\"\nandroid-targetSdk = \"38\"\n"
+            catalog.readText() shouldContain
+                """
+                android-compileSdk = "38"
+                android-targetSdk = "38"
+                """.trimIndent() + "\n"
         }
 
         test("unknown latest versions leave files untouched") {
@@ -64,11 +81,23 @@ class MachineryTest :
             File(root, ".github/actions/copilot").mkdirs()
             File(root, ".github/workflows").mkdirs()
             File(root, ".github/actions/copilot/action.yml").writeText(
-                "inputs:\n  prompt:\n    required: true\n" +
-                    "  cli-version:\n    description: The CLI\n    default: 1.0.103\n",
+                """
+                inputs:
+                  prompt:
+                    required: true
+                  cli-version:
+                    description: The CLI
+                    default: 1.0.103
+                """.trimIndent() + "\n",
             )
             File(root, ".github/workflows/ci.yml").writeText("run: npm i -g @anthropic-ai/claude-code@2.1.303\n")
-            File(root, ".github/workflows/self-ci.yml").writeText("env:\n  ACTIONLINT_VERSION: 1.7.12\nrun: lint\n")
+            File(root, ".github/workflows/self-ci.yml").writeText(
+                """
+                env:
+                  ACTIONLINT_VERSION: 1.7.12
+                run: lint
+                """.trimIndent() + "\n",
+            )
             val latest = Latest(null, null, copilotCli = "1.0.110", claudeCode = "2.1.299", actionlint = "1.8.0")
             val bumps = Machinery(root).apply(latest)
             bumps.filter { it.changed }.map { it.name } shouldBe listOf("Copilot CLI", "actionlint")

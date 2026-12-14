@@ -87,7 +87,14 @@ fun listingIn(dir: File): File {
     ) = dir.resolve(name).apply { parentFile.mkdirs() }.writeText(text)
     write("en-US/name.txt", "{app.name}\n")
     write("en-US/subtitle.txt", "A game for friends")
-    write("en-US/description.txt", "{app.name} is a party game.\n\nPlay it.\n")
+    write(
+        "en-US/description.txt",
+        """
+        {app.name} is a party game.
+
+        Play it.
+        """.trimIndent() + "\n",
+    )
     write("en-US/keywords.txt", "party,friends")
     write("en-US/promotional_text.txt", "Now with stars.")
     write("en-US/beta_description.txt", "Test builds of {app.name}.")

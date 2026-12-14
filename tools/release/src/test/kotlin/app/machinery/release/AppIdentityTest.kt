@@ -29,15 +29,17 @@ class AppIdentityTest :
         }
 
         test("reads them as Gradle does: other separators, escapes, the last of two") {
-            val file = properties("app.name : Caf\\u00e9 \\#1\napp.id=com.example.old\napp.id com.example.cafe\n")
+            val lines = listOf("app.name : Caf\\u00e9 \\#1", "app.id=com.example.old", "app.id com.example.cafe")
+            val file = properties(lines.joinToString("\n", postfix = "\n"))
             AppIdentity.of(file) shouldBe AppIdentity("Café #1", "com.example.cafe")
         }
 
         test("reads the register of the app's texts, when it sets one") {
+            val identity = "app.name=My App\napp.id=com.example.myapp\n"
             val voice = "app.voice = friendly and playful, for friends playing together\n"
-            AppIdentity.of(properties("app.name=My App\napp.id=com.example.myapp\n$voice")).voice shouldBe
+            AppIdentity.of(properties(identity + voice)).voice shouldBe
                 "friendly and playful, for friends playing together"
-            AppIdentity.of(properties("app.name=My App\napp.id=com.example.myapp\napp.voice= \n")).voice shouldBe null
+            AppIdentity.of(properties(identity + "app.voice= \n")).voice shouldBe null
         }
 
         test("a missing or blank property fails, naming it") {

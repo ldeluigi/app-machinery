@@ -23,8 +23,12 @@ kotlin {
 }
 
 tasks.withType<KotlinCompile>().configureEach {
-    // Gradle's Kotlin DSL still passes this argument, deprecated by Kotlin 2.4.20.
-    compilerOptions.freeCompilerArgs.add("-Xwarning-level=DEPRECATED_CLI_ARG:disabled")
+    // Gradle's Kotlin DSL still passes an argument deprecated by Kotlin 2.4.20, and compiles for Kotlin 2.2, deprecated
+    // by Kotlin 2.5.0 (the version gradle-kotlin-qa brings to this build): only these two warnings, the rest stay errors.
+    compilerOptions.freeCompilerArgs.addAll(
+        "-Xwarning-level=DEPRECATED_CLI_ARG:disabled",
+        "-Xwarning-level=DEPRECATED_LANGUAGE_VERSION:disabled",
+    )
 }
 
 dependencies {
@@ -40,6 +44,14 @@ dependencies {
     implementation(libs.ksp.gradlePlugin)
     implementation(libs.compose.multiplatform.gradlePlugin)
     implementation(libs.icu4j)
+}
+
+// Kotlin's stdlib-jdk7 and stdlib-jdk8 are empty since Kotlin 1.8, their code moved into the stdlib. Pulled at a newer
+// Kotlin than Gradle's own (gradle-kotlin-qa brings them at its Kotlin), they ask for a newer stdlib, which the build
+// scripts that apply these plugins can't resolve: Gradle pins it to its embedded Kotlin.
+configurations.implementation {
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk7")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk8")
 }
 
 // The libraries and numbers the conventions give the apps' modules, written into the plugins' code from the version

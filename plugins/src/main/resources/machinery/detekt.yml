@@ -27,9 +27,10 @@ exceptions:
   TooGenericExceptionCaught:
     excludes: *tests
 performance:
-  ForEachOnRange:
-    excludes: *tests
   SpreadOperator:
+    excludes: *tests
+standard-library:
+  ForEachOnRange:
     excludes: *tests
 potential-bugs:
   LateinitUsage:

@@ -145,7 +145,11 @@ class AchievementsTest :
         }
 
         test("Android's escapes and quotes come off a resource string") {
-            StringResources.unescape("Don\\'t \\\"stop\\\"\\nnow") shouldBe "Don't \"stop\"\nnow"
+            StringResources.unescape("""Don\'t \"stop\"\nnow""") shouldBe
+                """
+                Don't "stop"
+                now
+                """.trimIndent()
             StringResources.unescape("\"  spaced  \"") shouldBe "  spaced  "
         }
 

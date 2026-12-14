@@ -103,7 +103,8 @@ class ReadableThread(
                 .cut(MAX_POST_CHARS)
                 .ifEmpty { "(no text)" }
         val code = VisibleText.ofCode(post.code)
-        return if (code.isEmpty()) body else "${fence(code)}diff\n$code\n${fence(code)}\n\n$body"
+        if (code.isEmpty()) return body
+        return listOf("${fence(code)}diff", code, fence(code), "", body).joinToString("\n")
     }
 
     /** Whether the agent may read [post]: a trusted author's never changed by others, or as it was at the last call. */
@@ -176,19 +177,22 @@ private fun fence(code: String): String =
 
 private const val MIN_FENCE = 3
 
+/** What ends a text that was cut. */
+private const val CUT = "\n\n(cut: too long)"
+
 private fun String.utf8Size(): Int = toByteArray(Charsets.UTF_8).size
 
 /** This text in [chars] characters at most, marked as cut when it was, never splitting a character. */
 private fun String.cut(chars: Int): String {
     if (length <= chars) return this
     val end = if (this[chars - 1].isHighSurrogate()) chars - 1 else chars
-    return take(end) + "\n\n(cut: too long)"
+    return take(end) + CUT
 }
 
 /** This text in [maxBytes] of UTF-8 at most, marked as cut when it was. */
 private fun String.cutTo(maxBytes: Int): String {
     if (utf8Size() <= maxBytes) return this
-    val mark = "\n\n(cut: too long)\n"
+    val mark = CUT + "\n"
     var text = this
     // A character takes a byte at least, so dropping as many as there are bytes too many always fits
     while (text.utf8Size() > maxBytes - mark.length) text = text.dropLast(text.utf8Size() - maxBytes + mark.length)

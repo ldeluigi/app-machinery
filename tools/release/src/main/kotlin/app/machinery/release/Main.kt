@@ -41,7 +41,13 @@ fun main() {
             "notes in ${notes.keys.sorted().joinToString(" ")}:\n${notes.getValue(PlayLanguages.DEFAULT)}",
     )
     System.getenv("GITHUB_OUTPUT")?.let { output ->
-        File(output).appendText("type=${type.name.lowercase()}\npriority=${type.updatePriority}\napp-id=${app.id}\n")
+        File(output).appendText(
+            buildString {
+                appendLine("type=${type.name.lowercase()}")
+                appendLine("priority=${type.updatePriority}")
+                appendLine("app-id=${app.id}")
+            },
+        )
     }
 }
 
