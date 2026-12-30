@@ -15,23 +15,39 @@ runs:
         java-version-file: .java-version
     # Gradle's downloads and caches, keyed on the build's files. A change to them (a version bump, say) starts from the
     # newest earlier cache and downloads only what changed: setup-gradle's own cache restores exact matches only, so
-    # every bump started from nothing. Gradle deletes what no build used for 30 days, so the cache doesn't grow forever.
+    # every bump started from nothing. As each cache starts from the one before, what no build uses any more has to go,
+    # or the cache grows until a runner's disk can't hold it: by default Gradle keeps it for 30 days, and deletes it in
+    # the background, which a runner may not live long enough to see. Here every build deletes it before it ends.
+    - name: Keep the Gradle cache small
+      shell: bash
+      run: |
+        mkdir -p ~/.gradle/init.d
+        cat > ~/.gradle/init.d/machinery-cache.init.gradle.kts <<'SCRIPT'
+        beforeSettings {
+            caches {
+                cleanup = Cleanup.ALWAYS
+                releasedWrappers { setRemoveUnusedEntriesAfterDays(14) }
+                downloadedResources { setRemoveUnusedEntriesAfterDays(14) }
+            }
+        }
+        SCRIPT
+    # "gradle-2": the caches saved before that clean-up are too big to restore, so none of them is a starting point
     - if: inputs.cache-read-only != 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.gradle/caches
           ~/.gradle/wrapper
-        key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle.kts', '**/gradle/*.versions.toml', '**/gradle-wrapper.properties', '.java-version') }}
-        restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
+        key: gradle-2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle.kts', '**/gradle/*.versions.toml', '**/gradle-wrapper.properties', '.java-version') }}
+        restore-keys: gradle-2-${{ runner.os }}-${{ runner.arch }}-
     - if: inputs.cache-read-only == 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.gradle/caches
           ~/.gradle/wrapper
-        key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle.kts', '**/gradle/*.versions.toml', '**/gradle-wrapper.properties', '.java-version') }}
-        restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
+        key: gradle-2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle.kts', '**/gradle/*.versions.toml', '**/gradle-wrapper.properties', '.java-version') }}
+        restore-keys: gradle-2-${{ runner.os }}-${{ runner.arch }}-
     - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       with:
         cache-disabled: true
