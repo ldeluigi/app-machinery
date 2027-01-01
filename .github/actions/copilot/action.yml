@@ -28,7 +28,7 @@ inputs:
     default: "60"
   cli-version:
     description: The Copilot CLI release (github/copilot-cli) to run
-    default: 1.0.118
+    default: 1.0.129
 outputs:
   done:
     description: '"true" when Copilot ran and finished'
